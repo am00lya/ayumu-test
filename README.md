@@ -1,5 +1,7 @@
 # Ayumu Test — Cognitive Tradeoff Hypothesis Visualizer
 
+**Play it: https://ayumu-test.vercel.app**
+
 A web recreation of the chimpanzee working-memory experiment from Kyoto
 University's Primate Research Institute, made famous by Vsauce's Mind Field
 S3E1, "The Cognitive Tradeoff Hypothesis."
