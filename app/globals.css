@@ -1,0 +1,530 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lab-bg: #0a0a0a;
+  --color-lab-panel: #111214;
+  --color-lab-chassis: #17181b;
+  --color-lab-screen: #000000;
+  --color-lab-line: rgba(255, 255, 255, 0.09);
+  --color-lab-line-strong: rgba(255, 255, 255, 0.22);
+  --color-lab-fg: #f5f5f2;
+  --color-lab-dim: rgba(255, 255, 255, 0.55);
+  --color-lab-faint: rgba(255, 255, 255, 0.35);
+  --color-ayumu: #ffb224;
+  --color-study: #7d90a8;
+  --color-good: #34d399;
+  --color-bad: #ff5d5d;
+  --font-lab: var(--font-plex), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* one hero ease for every entrance; spring only for celebratory pops */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-glide: cubic-bezier(0.3, 0.7, 0.4, 1);
+
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  --animate-pop-in: pop-in 220ms var(--ease-out) both;
+  --animate-rise-fade: rise-fade 300ms var(--ease-out) both;
+  --animate-flash-bad: flash-bad 360ms ease-out both;
+  --animate-shake: shake-x 280ms linear both;
+  --animate-tap-ping: tap-ping 450ms ease-out both;
+  --animate-digit-pop: digit-pop 400ms var(--ease-spring) both;
+}
+
+/* registered so phase-color changes crossfade instead of snapping */
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes rise-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes blur-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes flash-bad {
+  0%,
+  100% {
+    box-shadow: none;
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--color-bad);
+  }
+}
+
+/* transitions.dev per-segment shake: each leg decelerates independently */
+@keyframes shake-x {
+  0% {
+    transform: translateX(0);
+    animation-timing-function: var(--ease-out);
+  }
+  28% {
+    transform: translateX(6px);
+    animation-timing-function: var(--ease-out);
+  }
+  57% {
+    transform: translateX(-6px);
+    animation-timing-function: var(--ease-out);
+  }
+  79% {
+    transform: translateX(4px);
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ring-pop {
+  from {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tap-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes ping-ring {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(0.95);
+    opacity: 0.88;
+  }
+}
+
+@keyframes orb-drift {
+  from {
+    transform: translate(-8%, -4%);
+  }
+  to {
+    transform: translate(8%, 6%);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes spin-ang {
+  to {
+    --ang: 360deg;
+  }
+}
+
+@keyframes led-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes flick-out {
+  0% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0.2;
+  }
+  35% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.1;
+  }
+  65% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes digit-pop {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+    filter: blur(2px);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes draw-line {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lamp-in {
+  from {
+    transform: scaleX(0.25);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-lab-bg);
+  color: var(--color-lab-fg);
+  font-family: var(--font-lab);
+  overscroll-behavior: none;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game-surface {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* The lab apparatus rendered digits in a plain heavy sans — keep that, not the mono HUD face */
+.digit {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ---------- ambient backdrop: dot lattice at the margins, silence near the board ---------- */
+
+.bg-dots {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 62% at 50% 42%, transparent 30%, #000 78%);
+  mask-image: radial-gradient(ellipse 75% 62% at 50% 42%, transparent 30%, #000 78%);
+}
+
+.bg-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* ---------- phase-reactive ambient light: the room reacts, the field stays black ---------- */
+
+[data-phase] {
+  --glow: rgba(255, 255, 255, 0.05);
+  transition: --glow 700ms var(--ease-out);
+}
+
+[data-phase="live"] {
+  --glow: rgba(125, 144, 168, 0.11);
+}
+
+[data-phase="replay"] {
+  --glow: rgba(255, 178, 36, 0.15);
+}
+
+[data-phase="win"] {
+  --glow: rgba(52, 211, 153, 0.14);
+}
+
+[data-phase="fail"] {
+  --glow: rgba(255, 93, 93, 0.14);
+}
+
+.phase-glow {
+  position: absolute;
+  inset: -14%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 55% at 50% 50%, var(--glow) 0%, transparent 70%);
+}
+
+/* amber arc sweeping the bezel rim while Ayumu plays (carved-rim mask trick) */
+.beam-rim {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--ang),
+    transparent 0deg,
+    rgba(255, 178, 36, 0.9) 18deg,
+    transparent 42deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: spin-ang 3.5s linear infinite;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+[data-phase="replay"] .beam-rim {
+  opacity: 1;
+}
+
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.led-blink {
+  animation: led-blink 1s steps(2, end) infinite;
+}
+
+/* ---------- surfaces: one step up from black, hairline edge, lit top bevel ---------- */
+
+.lab-card {
+  background: var(--color-lab-panel);
+  border: 1px solid var(--color-lab-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 16px 40px -16px rgba(0, 0, 0, 0.8);
+}
+
+/* top-lit 1px rim, tinted by state (set --rim inline) */
+.rim-lit {
+  position: relative;
+}
+
+.rim-lit::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    240px circle at 50% 0%,
+    var(--rim, rgba(255, 255, 255, 0.28)) 0%,
+    transparent 70%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* bento hover: border brightens, faint interior light appears */
+.hover-glow {
+  position: relative;
+  transition: border-color 250ms ease;
+}
+
+.hover-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(280px circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 70%);
+  opacity: 0;
+  transition: opacity 250ms ease;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .hover-glow:hover {
+    border-color: var(--color-lab-line-strong);
+  }
+  .hover-glow:hover::before {
+    opacity: 1;
+  }
+}
+
+/* ---------- text effects ---------- */
+
+/* light band sweeping through text; needs data-text mirroring the content */
+.shimmer {
+  position: relative;
+  display: inline-block;
+}
+
+.shimmer::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    100deg,
+    transparent 40%,
+    var(--shimmer, rgba(255, 255, 255, 0.95)) 50%,
+    transparent 60%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 2.8s linear infinite;
+}
+
+.grad-text {
+  background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.55));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lamp-line {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.5) 20%,
+    rgba(255, 255, 255, 0.5) 80%,
+    transparent
+  );
+  transform-origin: center;
+  animation: lamp-in 800ms var(--ease-out) 200ms both;
+}
+
+.lamp-bloom {
+  height: 90px;
+  margin-top: -1px;
+  background: radial-gradient(ellipse 50% 100% at 50% 0%, rgba(255, 178, 36, 0.1), transparent 70%);
+  pointer-events: none;
+}
+
+.hairline-fade {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.14) 30%,
+    rgba(255, 255, 255, 0.14) 70%,
+    transparent
+  );
+}
+
+/* ---------- entrance choreography: one verb, staggered via --i ---------- */
+
+.blur-up {
+  animation: blur-up 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+/* ---------- board feedback ---------- */
+
+.mark-ring {
+  position: absolute;
+  inset: 4%;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px currentColor,
+    0 0 16px 2px color-mix(in srgb, currentColor 40%, transparent);
+  animation: ring-pop 220ms var(--ease-spring) both;
+  pointer-events: none;
+}
+
+.life-lost {
+  animation: flick-out 450ms linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
