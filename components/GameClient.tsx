@@ -189,7 +189,8 @@ export default function GameClient() {
                     onCellTap={playing ? g.tapCell : undefined}
                   />
                 )}
-                {state.phase === "ready" && (
+                {/* not under an open pop-up, where its edge could show */}
+                {state.phase === "ready" && !popOpen && (
                   <button
                     type="button"
                     className="start"
@@ -209,25 +210,23 @@ export default function GameClient() {
               <p className="say" aria-live="polite">
                 {sentence(state)}
               </p>
-              <div className="row">
-                {state.phase === "verdict" && (
-                  <button type="button" className="btn" onClick={g.next} autoFocus={keyboard}>
-                    {state.lives > 0 ? say.next : say.finish}
-                  </button>
-                )}
-                {trial && (
-                  <p className="score">
-                    {say.score(g.scores.you, g.scores.ayumu, state.lives)}
-                  </p>
-                )}
-              </div>
+              {trial && (
+                <p className="score">
+                  {say.score(g.scores.you, g.scores.ayumu, state.lives)}
+                </p>
+              )}
+              {state.phase === "verdict" && (
+                <button type="button" className="btn" onClick={g.next} autoFocus={keyboard}>
+                  {state.lives > 0 ? say.next : say.finish}
+                </button>
+              )}
             </div>
           </>
         )}
       </main>
 
       {g.overlay === "intro" && (
-        <Popup label={title} onClose={g.closeOverlay}>
+        <Popup label={title} onClose={g.closeOverlay} roomy>
           <div className="prose">
             {intro.paragraphs.map((p) => (
               <p key={p}>{p}</p>

@@ -299,27 +299,34 @@ button {
 }
 
 /* ————— under the screen ————— */
+/* The sentence and the score share a line, with the button under them. The
+   button's space is always kept, so nothing moves when it appears, and a
+   sentence too long for one line can use it. */
 .under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "say score" "btn btn";
+  column-gap: var(--s4);
+  align-items: baseline;
+  align-content: start;
+  min-height: calc(1.65em + var(--s2) + 2.5rem);
   margin-top: var(--s3);
 }
 .say {
-  min-height: 1.65em;
+  grid-area: say;
   text-wrap: pretty;
 }
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  min-height: 2.5rem;
-  margin-top: var(--s2);
-}
 .score {
-  margin-left: auto;
+  grid-area: score;
   color: var(--muted);
   font-size: var(--text-mid);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+.under .btn {
+  grid-area: btn;
+  justify-self: start;
+  margin-top: var(--s2);
 }
 
 /* ————— after the third miss ————— */
@@ -380,6 +387,11 @@ button {
   background: var(--card);
   box-shadow: 0 6px 20px rgb(27 29 34 / 0.08);
   font-size: var(--text-mid);
+}
+@media (min-width: 600px) {
+  .pop.roomy {
+    padding: 2.25rem 2rem;
+  }
 }
 /* keep the first line clear of the X */
 .pop .heading,
@@ -444,8 +456,25 @@ button {
     height: max(18rem, calc(100dvh - var(--chrome)));
     max-height: none;
   }
+  /* no room for both on one line, so the score sits next to the button, on two
+     short lines if it has to, which are no taller than the button */
+  .under {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "say say" "btn score";
+    grid-template-rows: auto minmax(2.5rem, auto);
+    row-gap: var(--s2);
+    align-items: center;
+  }
   .say {
+    align-self: start;
     min-height: 3.3em;
+  }
+  .score {
+    line-height: 1.25;
+  }
+  .under .btn {
+    margin-top: 0;
+    white-space: nowrap;
   }
   .split {
     grid-template-columns: 1fr;

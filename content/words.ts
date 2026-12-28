@@ -30,7 +30,7 @@ export const intro = {
 export const about = {
   heading: "The cognitive tradeoff hypothesis",
   paragraphs: [
-    "I keep asking the same question. What does it mean to be human? This memory test is one small part of that question. A chimpanzee did better on a memory test than nine university students.",
+    "What lets a chimpanzee do better than 9 university students on a memory test?",
     "The study was conducted by Sana Inoue and Tetsuro Matsuzawa at Kyoto University\u2019s Primate Research Institute. When the numbers were displayed for 0.65 seconds, Ayumu got around 80 percent of the boards right. The students also got around 80 percent right. When the numbers were on screen for 0.21 seconds, Ayumu still managed to get around 80 percent of the boards right. The students were below 40 percent correct.",
     "Matsuzawa\u2019s explanation is the cognitive tradeoff hypothesis. Our common ancestor had this quick visual memory, and humans gave some of it up as language took over. It\u2019s still debated. Ayumu had years of practice. The students had one session. People who practiced a lot have since matched him.",
     "Every level here is one the paper tested, and how often the simulated Ayumu gets a board right comes from the paper. The square he misses is a guess, as is how fast he taps.",
@@ -79,7 +79,9 @@ export const say = {
   next: "Next board",
   finish: "See how you did",
   score(you: number, ayumu: number, lives: number): string {
-    return `You ${you}, Ayumu ${ayumu}. ${lives} ${lives === 1 ? "miss" : "misses"} left.`;
+    // \u00a0 is a space that can't break, so on a phone the line can only split
+    // between the two sentences
+    return `You\u00a0${you},\u00a0Ayumu\u00a0${ayumu}. ${lives}\u00a0${lives === 1 ? "miss" : "misses"}\u00a0left.`;
   },
   screenLabel: "simulated Ayumu",
   start: "Start",
