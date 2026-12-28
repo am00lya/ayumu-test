@@ -1,57 +1,45 @@
 export type MaskMode =
-  | { kind: "onFirstTap" } // digits stay visible until you tap 1, then the rest mask (the famous clip)
-  | { kind: "timed"; exposureMs: number }; // digits mask on their own after a fixed exposure (limited-hold task)
+  | { kind: "onFirstTap" } // the paper's masking task: numbers stay until the first is touched
+  | { kind: "timed"; exposureMs: number }; // the limited-hold task: numbers hide on their own
 
 export interface Rung {
   index: number;
   digits: number;
   mode: MaskMode;
-  label: string;
 }
 
 export const STARTING_LIVES = 3;
 
-/** The rung where the game reaches Ayumu's signature study condition: 5 digits at 210 ms. */
-export const AYUMU_SIGNATURE_RUNG = 6;
-
-const FIXED: Array<{ digits: number; mode: MaskMode }> = [
-  { digits: 3, mode: { kind: "onFirstTap" } },
-  { digits: 4, mode: { kind: "onFirstTap" } },
-  { digits: 4, mode: { kind: "timed", exposureMs: 1000 } },
-  { digits: 5, mode: { kind: "onFirstTap" } },
-  { digits: 5, mode: { kind: "timed", exposureMs: 650 } },
-  { digits: 5, mode: { kind: "timed", exposureMs: 430 } },
-  { digits: 5, mode: { kind: "timed", exposureMs: 210 } },
-];
-
-const EXPOSURES = [650, 430, 210];
-
-export function labelFor(digits: number, mode: MaskMode): string {
-  return `${digits} DIGITS · ${
-    mode.kind === "onFirstTap" ? "HIDE ON TAP" : `${mode.exposureMs} MS`
-  }`;
-}
+const tap: MaskMode = { kind: "onFirstTap" };
+const timed = (exposureMs: number): MaskMode => ({ kind: "timed", exposureMs });
 
 /**
- * The difficulty ladder. Rungs 0–6 ease in and end at the study's 650/430/210 ms
- * conditions with 5 digits; past that, digit count climbs to 9 through the same
- * exposures, and beyond rung 18 the exposure shrinks below anything Ayumu was tested at.
+ * Every level is a condition Inoue & Matsuzawa (2007) measured Ayumu on, so the
+ * simulated Ayumu never needs a number the paper doesn't give.
+ * Masking task: 4 to 9 numerals (supplement, Table S1).
+ * Limited-hold task: 5 numerals at 650, 430 and 210 ms (Figure 2).
  */
+const LADDER: Array<Omit<Rung, "index">> = [
+  { digits: 4, mode: tap },
+  { digits: 5, mode: tap },
+  { digits: 5, mode: timed(650) },
+  { digits: 5, mode: timed(430) },
+  { digits: 5, mode: timed(210) },
+  { digits: 6, mode: tap },
+  { digits: 7, mode: tap },
+  { digits: 8, mode: tap },
+  { digits: 9, mode: tap },
+];
+
+export const LAST_RUNG = LADDER.length - 1;
+
+/** Past the last level the game stays on it. */
 export function rungAt(index: number): Rung {
-  let digits: number;
-  let mode: MaskMode;
-  if (index < FIXED.length) {
-    ({ digits, mode } = FIXED[index]);
-  } else {
-    const block = index - FIXED.length;
-    const d = 6 + Math.floor(block / 3);
-    if (d <= 9) {
-      digits = d;
-      mode = { kind: "timed", exposureMs: EXPOSURES[block % 3] };
-    } else {
-      digits = 9;
-      mode = { kind: "timed", exposureMs: Math.max(210 - 40 * (block - 11), 80) };
-    }
-  }
-  return { index, digits, mode, label: labelFor(digits, mode) };
+  const i = Math.min(Math.max(index, 0), LAST_RUNG);
+  return { index: i, ...LADDER[i] };
+}
+
+/** 650 -> "0.65" */
+export function seconds(ms: number): string {
+  return (ms / 1000).toFixed(2);
 }

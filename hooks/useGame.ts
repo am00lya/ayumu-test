@@ -5,7 +5,7 @@ import { generateBoard, type Board } from "@/lib/board";
 import { rungAt, STARTING_LIVES, type Rung } from "@/lib/engine";
 import { simulateAyumu, type AyumuSim } from "@/lib/ayumu";
 import { tally, type TrialRecord } from "@/lib/stats";
-import { loadPersisted, savePersisted, type RunSummary } from "@/lib/storage";
+import { loadPersisted, savePersisted } from "@/lib/storage";
 import { sfx } from "@/lib/sfx";
 
 export interface Trial {
@@ -29,35 +29,34 @@ export interface Outcome {
   correct: boolean;
   failedNeed?: number;
   wrongTapped?: number;
-  /** mask onset -> final tap */
-  totalMs: number | null;
-  youInterTapMs?: never;
-  interTapMs: number | null;
 }
+
+/** Steps of Ayumu's replay before his first tap. After that, the step is how many taps he has made. */
+export const REPLAY_BLANK = -2;
+export const REPLAY_NUMBERS = -1;
+export const REPLAY_MASKED = 0;
 
 export interface GameState {
   phase: Phase;
   trial: Trial | null;
   lives: number;
   cleared: number[];
-  maskAt: number | null;
-  tapTimes: number[];
   outcome: Outcome | null;
-  /** -1 = Ayumu's digits flash, 0 = masked, k = k taps done */
   replayStep: number;
   history: TrialRecord[];
-  message: string | null;
+  /** the last board was thrown out because the tab was hidden */
+  voided: boolean;
 }
 
 type Action =
   | { type: "INIT"; trial: Trial }
   | { type: "START" }
-  | { type: "MASKED"; now: number }
-  | { type: "TAP"; value: number; now: number }
+  | { type: "MASKED" }
+  | { type: "TAP"; value: number }
   | { type: "SKIP_REVEAL" }
   | { type: "REPLAY_STEP"; step: number }
   | { type: "REPLAY_DONE" }
-  | { type: "CONTINUE"; nextTrial: Trial | null }
+  | { type: "NEXT"; nextTrial: Trial | null }
   | { type: "VOID_TRIAL"; trial: Trial }
   | { type: "RETRY"; trial: Trial };
 
@@ -66,35 +65,11 @@ const initialState: GameState = {
   trial: null,
   lives: STARTING_LIVES,
   cleared: [],
-  maskAt: null,
-  tapTimes: [],
   outcome: null,
-  replayStep: -1,
+  replayStep: REPLAY_BLANK,
   history: [],
-  message: null,
+  voided: false,
 };
-
-function buildOutcome(
-  maskAt: number | null,
-  tapTimes: number[],
-  now: number,
-  correct: boolean,
-  failedNeed?: number,
-  wrongTapped?: number
-): Outcome {
-  const postMask = maskAt === null ? [] : tapTimes.filter((t) => t >= maskAt);
-  const interTapMs =
-    postMask.length >= 2
-      ? Math.round((postMask[postMask.length - 1] - postMask[0]) / (postMask.length - 1))
-      : null;
-  return {
-    correct,
-    failedNeed,
-    wrongTapped,
-    totalMs: maskAt === null ? null : Math.round(now - maskAt),
-    interTapMs,
-  };
-}
 
 function recordOf(trial: Trial, outcome: Outcome): TrialRecord {
   return {
@@ -103,22 +78,18 @@ function recordOf(trial: Trial, outcome: Outcome): TrialRecord {
     exposureMs: trial.rung.mode.kind === "timed" ? trial.rung.mode.exposureMs : null,
     youCorrect: outcome.correct,
     ayumuCorrect: trial.ayumu.correct,
-    youTotalMs: outcome.totalMs,
-    youInterTapMs: outcome.interTapMs,
-    ayumuTotalMs: trial.ayumu.totalMs,
   };
 }
 
-function freshTrialState(state: GameState, trial: Trial): GameState {
+function freshBoard(state: GameState, trial: Trial, voided: boolean): GameState {
   return {
     ...state,
     phase: "ready",
     trial,
     cleared: [],
-    tapTimes: [],
-    maskAt: null,
     outcome: null,
-    replayStep: -1,
+    replayStep: REPLAY_BLANK,
+    voided,
   };
 }
 
@@ -129,35 +100,24 @@ function reducer(state: GameState, action: Action): GameState {
 
     case "START":
       if (state.phase !== "ready" || !state.trial) return state;
-      return {
-        ...state,
-        phase: "exposure",
-        cleared: [],
-        tapTimes: [],
-        maskAt: null,
-        outcome: null,
-        replayStep: -1,
-        message: null,
-      };
+      return { ...state, phase: "exposure", cleared: [], outcome: null, voided: false };
 
     case "MASKED":
       if (state.phase !== "exposure") return state;
-      return { ...state, phase: "recall", maskAt: action.now };
+      return { ...state, phase: "recall" };
 
     case "TAP": {
       if ((state.phase !== "exposure" && state.phase !== "recall") || !state.trial)
         return state;
-      const { value, now } = action;
+      const { value } = action;
       if (state.cleared.includes(value)) return state;
       const trial = state.trial;
       const need = state.cleared.length + 1;
-      const tapTimes = [...state.tapTimes, now];
 
       if (value !== need) {
-        const outcome = buildOutcome(state.maskAt, tapTimes, now, false, need, value);
+        const outcome: Outcome = { correct: false, failedNeed: need, wrongTapped: value };
         return {
           ...state,
-          tapTimes,
           phase: "reveal",
           outcome,
           lives: state.lives - 1,
@@ -166,34 +126,25 @@ function reducer(state: GameState, action: Action): GameState {
       }
 
       const cleared = [...state.cleared, value];
-      let phase: Phase = state.phase;
-      let maskAt = state.maskAt;
-      if (
-        state.phase === "exposure" &&
-        trial.rung.mode.kind === "onFirstTap" &&
-        cleared.length === 1
-      ) {
-        phase = "recall";
-        maskAt = now;
-      }
       if (cleared.length === trial.rung.digits) {
-        const outcome = buildOutcome(maskAt, tapTimes, now, true);
+        const outcome: Outcome = { correct: true };
         return {
           ...state,
           cleared,
-          tapTimes,
-          maskAt,
           phase: "reveal",
           outcome,
           history: [...state.history, recordOf(trial, outcome)],
         };
       }
-      return { ...state, phase, maskAt, cleared, tapTimes };
+      // on a tap-to-hide board the first right tap is what hides the rest
+      const hides =
+        state.phase === "exposure" && trial.rung.mode.kind === "onFirstTap";
+      return { ...state, cleared, phase: hides ? "recall" : state.phase };
     }
 
     case "SKIP_REVEAL":
       if (state.phase !== "reveal") return state;
-      return { ...state, phase: "replay", replayStep: -1 };
+      return { ...state, phase: "replay", replayStep: REPLAY_BLANK };
 
     case "REPLAY_STEP":
       if (state.phase !== "replay") return state;
@@ -207,24 +158,14 @@ function reducer(state: GameState, action: Action): GameState {
         replayStep: state.trial ? state.trial.ayumu.taps.length : 0,
       };
 
-    case "CONTINUE": {
+    case "NEXT":
       if (state.phase !== "verdict") return state;
       if (action.nextTrial === null) return { ...state, phase: "results" };
-      const climbed =
-        state.outcome?.correct &&
-        action.nextTrial.rung.index > (state.trial?.rung.index ?? 0);
-      return {
-        ...freshTrialState(state, action.nextTrial),
-        message: climbed ? `RUNG UP — ${action.nextTrial.rung.label}` : null,
-      };
-    }
+      return freshBoard(state, action.nextTrial, false);
 
     case "VOID_TRIAL":
       if (state.phase !== "exposure" && state.phase !== "recall") return state;
-      return {
-        ...freshTrialState(state, action.trial),
-        message: "TRIAL VOIDED — KEEP THE TAB IN VIEW",
-      };
+      return freshBoard(state, action.trial, true);
 
     case "RETRY":
       return { ...initialState, phase: "ready", trial: action.trial };
@@ -236,15 +177,13 @@ export function useGame() {
   const idRef = useRef(0);
   const prevPhaseRef = useRef<Phase>("boot");
   const [muted, setMuted] = useState(false);
-  const [best, setBest] = useState({ rungIndex: -1, label: "" });
   const [newBest, setNewBest] = useState(false);
-  const [runs, setRuns] = useState<RunSummary[]>([]);
   const [overlay, setOverlay] = useState<"none" | "intro" | "about">("none");
 
   const makeTrial = useCallback((rungIndex: number): Trial => {
-    const portrait =
-      typeof window !== "undefined" && window.innerHeight > window.innerWidth;
-    const [cols, rows] = portrait ? [5, 8] : [8, 5];
+    // 8 by 5 like the lab's screen; phones get 5 by 6 so squares stay thumb-sized
+    const phone = window.matchMedia("(max-width: 599px)").matches;
+    const [cols, rows] = phone ? [5, 6] : [8, 5];
     idRef.current += 1;
     const seed =
       (Date.now() ^
@@ -254,26 +193,24 @@ export function useGame() {
     const rung = rungAt(rungIndex);
     return {
       id: idRef.current,
-      board: generateBoard(seed, rung.digits, cols, rows),
+      board: generateBoard(seed, rung.digits, cols, rows, rung.mode.kind === "timed"),
       rung,
       ayumu: simulateAyumu(seed, rung.digits, rung.mode),
     };
   }, []);
 
-  // Boot: restore prefs, first-visit intro, first trial.
+  // Boot: saved settings, the opening pop-up, the first board.
   useEffect(() => {
     const p = loadPersisted();
     setMuted(p.muted);
     sfx.setMuted(p.muted);
-    setBest({ rungIndex: p.bestRungIndex, label: p.bestRungLabel });
-    setRuns(p.runs);
     setOverlay("intro");
     dispatch({ type: "INIT", trial: makeTrial(0) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Timed exposure: rAF-based so the mask lands on the first frame past the
-  // deadline; double-rAF anchors t0 to the frame where the digits actually paint.
+  // Timed boards: counted in animation frames so the squares land on the first
+  // frame past the deadline. The second frame is when the numbers really paint.
   useEffect(() => {
     if (
       state.phase !== "exposure" ||
@@ -287,7 +224,7 @@ export function useGame() {
     const loop = (t: number) => {
       if (t0 === null) t0 = t;
       if (t - t0 >= ms) {
-        dispatch({ type: "MASKED", now: performance.now() });
+        dispatch({ type: "MASKED" });
         return;
       }
       raf = requestAnimationFrame(loop);
@@ -295,47 +232,53 @@ export function useGame() {
     raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(loop);
     });
-    return () => cancelAnimationFrame(raf);
+    // Safety net: if the browser stops drawing frames (a covered window, a
+    // stalled tab), a plain timer still hides the numbers. It is set a few
+    // frames late so the frame count above wins whenever frames are running.
+    const fallback = setTimeout(() => dispatch({ type: "MASKED" }), ms + 60);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(fallback);
+    };
   }, [state.phase, state.trial]);
 
-  // Reveal auto-advances into the replay.
+  // The player's result stays up for a moment, then Ayumu's turn starts.
   useEffect(() => {
     if (state.phase !== "reveal") return;
     const t = setTimeout(
       () => dispatch({ type: "SKIP_REVEAL" }),
-      state.outcome?.correct ? 800 : 1600
+      state.outcome?.correct ? 900 : 1800
     );
     return () => clearTimeout(t);
   }, [state.phase, state.outcome]);
 
-  // Ayumu's replay of the same board.
+  // Ayumu's turn on the same board, under the same conditions the player had.
   useEffect(() => {
     if (state.phase !== "replay" || !state.trial) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      dispatch({ type: "REPLAY_DONE" });
-      return;
-    }
-    const sim = state.trial.ayumu;
+    const { ayumu, rung } = state.trial;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    let t = 550; // his digits flash briefly so the viewer re-anchors
-    timers.push(setTimeout(() => dispatch({ type: "REPLAY_STEP", step: 0 }), t));
-    t += 240;
-    sim.taps.forEach((tap, i) => {
+    const at = (ms: number, run: () => void) => timers.push(setTimeout(run, ms));
+
+    let t = 500; // an empty screen first, so it reads as a new turn
+    at(t, () => dispatch({ type: "REPLAY_STEP", step: REPLAY_NUMBERS }));
+    if (rung.mode.kind === "timed") {
+      t += rung.mode.exposureMs;
+      at(t, () => dispatch({ type: "REPLAY_STEP", step: REPLAY_MASKED }));
+    }
+    ayumu.taps.forEach((tap, i) => {
       t += tap.delayMs;
-      timers.push(
-        setTimeout(() => {
-          dispatch({ type: "REPLAY_STEP", step: i + 1 });
-          if (tap.correct) sfx.ayumuTap();
-          else sfx.fail();
-          if (i === sim.taps.length - 1 && sim.correct) sfx.success();
-        }, t)
-      );
+      at(t, () => {
+        dispatch({ type: "REPLAY_STEP", step: i + 1 });
+        if (tap.correct) sfx.ayumuTap();
+        else sfx.fail();
+        if (i === ayumu.taps.length - 1 && ayumu.correct) sfx.success();
+      });
     });
-    timers.push(setTimeout(() => dispatch({ type: "REPLAY_DONE" }), t + 750));
+    at(t + 900, () => dispatch({ type: "REPLAY_DONE" }));
     return () => timers.forEach(clearTimeout);
   }, [state.phase, state.trial]);
 
-  // Phase-transition side effects: outcome sounds, run persistence.
+  // Things that happen once when a phase begins: the result sound, saving a best.
   useEffect(() => {
     const prev = prevPhaseRef.current;
     if (prev === state.phase) return;
@@ -343,43 +286,19 @@ export function useGame() {
 
     if (state.phase === "reveal") {
       if (state.outcome?.correct) sfx.success();
-      else {
-        sfx.fail();
-        try {
-          navigator.vibrate?.(80);
-        } catch {
-          // no haptics — fine
-        }
-      }
+      else sfx.fail();
     }
 
     if (state.phase === "results" && state.trial) {
-      const reached = state.trial.rung;
-      const t = tally(state.history);
-      const p = loadPersisted();
-      const isBest = reached.index > p.bestRungIndex;
+      const reached = state.trial.rung.index;
+      const saved = loadPersisted().bestRungIndex;
+      const isBest = reached > saved;
       setNewBest(isBest);
-      const next = savePersisted({
-        runs: [
-          {
-            at: Date.now(),
-            rungIndex: reached.index,
-            rungLabel: reached.label,
-            you: t.you,
-            ayumu: t.ayumu,
-            trials: t.total,
-          },
-          ...p.runs,
-        ].slice(0, 30),
-        bestRungIndex: isBest ? reached.index : p.bestRungIndex,
-        bestRungLabel: isBest ? reached.label : p.bestRungLabel,
-      });
-      setBest({ rungIndex: next.bestRungIndex, label: next.bestRungLabel });
-      setRuns(next.runs);
+      if (isBest) savePersisted({ bestRungIndex: reached });
     }
-  }, [state.phase, state.outcome, state.history, state.trial]);
+  }, [state.phase, state.outcome, state.trial]);
 
-  // A hidden tab mid-trial voids the trial (no life lost) — timing is unfair otherwise.
+  // A hidden tab in the middle of a board throws that board out. No miss is counted.
   useEffect(() => {
     const onVis = () => {
       if (
@@ -405,23 +324,26 @@ export function useGame() {
     (value: number) => {
       if (state.phase !== "exposure" && state.phase !== "recall") return;
       sfx.tap();
-      dispatch({ type: "TAP", value, now: performance.now() });
+      dispatch({ type: "TAP", value });
     },
     [state.phase]
   );
 
-  const advance = useCallback(() => {
+  /** Clicking the screen skips ahead to Ayumu's result. */
+  const skip = useCallback(() => {
     if (state.phase === "reveal") dispatch({ type: "SKIP_REVEAL" });
     else if (state.phase === "replay") dispatch({ type: "REPLAY_DONE" });
-    else if (state.phase === "verdict" && state.trial) {
-      dispatch({
-        type: "CONTINUE",
-        nextTrial:
-          state.lives <= 0
-            ? null
-            : makeTrial(state.trial.rung.index + (state.outcome?.correct ? 1 : 0)),
-      });
-    }
+  }, [state.phase]);
+
+  const next = useCallback(() => {
+    if (state.phase !== "verdict" || !state.trial) return;
+    dispatch({
+      type: "NEXT",
+      nextTrial:
+        state.lives <= 0
+          ? null
+          : makeTrial(state.trial.rung.index + (state.outcome?.correct ? 1 : 0)),
+    });
   }, [state.phase, state.trial, state.lives, state.outcome, makeTrial]);
 
   const retry = useCallback(() => {
@@ -431,10 +353,10 @@ export function useGame() {
 
   const toggleMute = useCallback(() => {
     setMuted((m) => {
-      const next = !m;
-      sfx.setMuted(next);
-      savePersisted({ muted: next });
-      return next;
+      const nextMuted = !m;
+      sfx.setMuted(nextMuted);
+      savePersisted({ muted: nextMuted });
+      return nextMuted;
     });
   }, []);
 
@@ -450,14 +372,13 @@ export function useGame() {
   return {
     state,
     scores,
-    best,
     newBest,
-    runs,
     muted,
     overlay,
     startTrial,
     tapCell,
-    advance,
+    skip,
+    next,
     retry,
     toggleMute,
     closeOverlay,

@@ -1,21 +1,26 @@
-# Ayumu Test — Cognitive Tradeoff Hypothesis Visualizer
+# Are you smarter than a chimpanzee?
 
 **Play it: https://ayumu-test.vercel.app**
 
-A web recreation of the chimpanzee working-memory experiment from Kyoto
-University's Primate Research Institute, made famous by Vsauce's Mind Field
-S3E1, "The Cognitive Tradeoff Hypothesis."
+The memory test a chimpanzee named Ayumu took in a 2007 study. Numbers flash
+on a black screen, then hide behind white squares. Tap the squares in order,
+smallest first. Three misses end the run.
 
-Numbers flash at random spots on a black board, then hide behind white
-squares — at first when you tap **1**, later on their own after as little as
-**210 ms** (the actual exposure used in the study). Tap the squares in
-ascending order. One wrong tap ends the trial; three misses end the run.
+After each board, a simulated Ayumu plays the same one. When the run ends, a
+chart puts your boards next to the study's results for Ayumu and for nine
+students.
 
-After every board, **Ayumu** — a simulation calibrated to the real chimp's
-published ~80% accuracy and sweep speed, deterministic per board — runs the
-*exact same board* as a ghost replay, and the run ends with a chart of your
-accuracy-vs-exposure curve plotted against the study's human and chimpanzee
-curves.
+## What is real and what is simulated
+
+- Every level is a condition the paper tested: 4 to 9 numbers that hide when
+  you touch the first one, and 5 numbers picked from 1 to 9 that flash for
+  0.65, 0.43 or 0.21 seconds.
+- How often the simulated Ayumu gets a board right comes from the paper: Table
+  S1 for the boards that hide on touch, Figure 2 for the timed ones. The paper
+  prints no numbers for Figure 2, so those are read off the graph and are good
+  to about 2 points.
+- Which square he misses, and how fast he taps after his first touch, are
+  guesses. The paper does not report them.
 
 ## Run it
 
@@ -24,31 +29,25 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+## Where things are
 
-## How it's built
-
-- **Next.js (App Router) + Tailwind v4**, fully client-side — no backend.
-- `lib/engine.ts` — the difficulty ladder: 3 digits hide-on-tap up through the
-  study's 650/430/210 ms conditions to 9 digits, then beyond.
-- `lib/board.ts` + `lib/rng.ts` — seeded board generation (mulberry32), so each
-  trial's board and its Ayumu run derive from one seed.
-- `lib/ayumu.ts` — the monkey model: accuracy per digit count/exposure from
-  Inoue & Matsuzawa (2007) (extrapolated outside the studied range),
-  mid-sequence adjacent-transposition errors, ~250 ms inter-tap sweeps.
-- `hooks/useGame.ts` — trial state machine; exposure is timed with
-  `requestAnimationFrame` so the mask lands on the first frame past the
-  deadline, and hiding the tab mid-trial voids the trial.
-- Sounds are synthesized with the Web Audio API (no assets); progress, bests,
-  and run history persist in `localStorage`.
+- `content/words.ts` has every sentence on the site.
+- `lib/engine.ts` has the levels.
+- `lib/ayumu.ts` has the simulated Ayumu and the paper's numbers.
+- `hooks/useGame.ts` runs a game and times the flash.
+- `components/` has the screen, the pop-up, the results and the chart.
+- `app/globals.css` has the look. It follows the rules in
+  `no-ai-slop-rules.md` from my personal site.
 
 ## Sources
 
-- Inoue, S. & Matsuzawa, T. (2007). *Working memory of numerals in
-  chimpanzees.* Current Biology.
-  https://doi.org/10.1016/j.cub.2007.10.027
-- Vsauce — Mind Field S3E1, "The Cognitive Tradeoff Hypothesis":
+- Inoue, S. and Matsuzawa, T. (2007). Working memory of numerals in
+  chimpanzees. Current Biology. https://doi.org/10.1016/j.cub.2007.10.027
+- Silberberg, A. and Kearns, D. (2009). Memory for the order of briefly
+  presented numerals in humans as a function of practice. Animal Cognition.
+  https://doi.org/10.1007/s10071-008-0206-8
+- Cook, P. and Wilson, M. (2010). Do young chimpanzees have extraordinary
+  working memory? Psychonomic Bulletin & Review.
+  https://doi.org/10.3758/PBR.17.4.599
+- Vsauce, Mind Field, "The Cognitive Tradeoff Hypothesis".
   https://www.youtube.com/watch?v=ktkjUjcZid0
-
-Ayumu in this game is a simulation tuned to the published data, not recordings
-of real trials.

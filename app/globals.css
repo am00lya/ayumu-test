@@ -1,530 +1,473 @@
 @import "tailwindcss";
 
-@theme {
-  --color-lab-bg: #0a0a0a;
-  --color-lab-panel: #111214;
-  --color-lab-chassis: #17181b;
-  --color-lab-screen: #000000;
-  --color-lab-line: rgba(255, 255, 255, 0.09);
-  --color-lab-line-strong: rgba(255, 255, 255, 0.22);
-  --color-lab-fg: #f5f5f2;
-  --color-lab-dim: rgba(255, 255, 255, 0.55);
-  --color-lab-faint: rgba(255, 255, 255, 0.35);
-  --color-ayumu: #ffb224;
-  --color-study: #7d90a8;
-  --color-good: #34d399;
-  --color-bad: #ff5d5d;
-  --font-lab: var(--font-plex), ui-monospace, SFMono-Regular, Menlo, monospace;
+/* The look, borrowed from amulya's own site: warm paper, one column, two
+   fonts, one accent. The only loud thing on the page is the black screen. */
+:root {
+  --paper: #fdfcf9;
+  --card: #ffffff;
+  --ink: #1b1d22;
+  --muted: #565a64; /* secondary text */
+  --faint: #6b6f79; /* small print */
+  --hairline: #e8e6df;
+  --accent: #1f6fe0; /* blue always means Ayumu */
+  --tint: #c5dcff; /* the soft blue links are underlined with */
 
-  /* one hero ease for every entrance; spring only for celebratory pops */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
-  --ease-glide: cubic-bezier(0.3, 0.7, 0.4, 1);
+  /* inside the test screen only */
+  --screen: #000000;
+  --white: #ffffff;
+  --ayumu: #6ea5f5; /* the accent, lightened to read on black */
+  --right: #34d399;
+  --wrong: #ff5d5d;
 
-  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
-  --animate-pop-in: pop-in 220ms var(--ease-out) both;
-  --animate-rise-fade: rise-fade 300ms var(--ease-out) both;
-  --animate-flash-bad: flash-bad 360ms ease-out both;
-  --animate-shake: shake-x 280ms linear both;
-  --animate-tap-ping: tap-ping 450ms ease-out both;
-  --animate-digit-pop: digit-pop 400ms var(--ease-spring) both;
+  --title-font: var(--f-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --body-font: var(--f-figtree), ui-sans-serif, system-ui, sans-serif;
+
+  /* sizes: title, heading, body, and two smaller ones */
+  --title-size: 1.75rem;
+  --heading-size: 1.05rem;
+  --body-size: 1.08rem;
+  --text-mid: calc(var(--body-size) * 0.9);
+  --text-small: calc(var(--body-size) * 0.81);
+
+  /* one set of spacing steps */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+
+  --top: clamp(2rem, 8vh, 4.75rem);
+  /* everything on the page that isn't the grid of squares, so the column can
+     shrink on short windows and the page never needs to scroll */
+  --chrome: calc(var(--top) + 13.25rem);
 }
 
-/* registered so phase-color changes crossfade instead of snapping */
-@property --glow {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
-
-@property --ang {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
-@keyframes pop-in {
-  from {
-    transform: scale(0.96);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes rise-fade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes blur-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-    filter: blur(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-}
-
-@keyframes flash-bad {
-  0%,
-  100% {
-    box-shadow: none;
-  }
-  50% {
-    box-shadow: 0 0 0 4px var(--color-bad);
-  }
-}
-
-/* transitions.dev per-segment shake: each leg decelerates independently */
-@keyframes shake-x {
-  0% {
-    transform: translateX(0);
-    animation-timing-function: var(--ease-out);
-  }
-  28% {
-    transform: translateX(6px);
-    animation-timing-function: var(--ease-out);
-  }
-  57% {
-    transform: translateX(-6px);
-    animation-timing-function: var(--ease-out);
-  }
-  79% {
-    transform: translateX(4px);
-    animation-timing-function: var(--ease-out);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-@keyframes ring-pop {
-  from {
-    transform: scale(1.18);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes tap-ping {
-  0% {
-    transform: scale(0.7);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-}
-
-@keyframes ping-ring {
-  0% {
-    transform: scale(0.65);
-    opacity: 0.6;
-  }
-  80%,
-  100% {
-    transform: scale(2.1);
-    opacity: 0;
-  }
-}
-
-@keyframes breathe {
-  50% {
-    transform: scale(0.95);
-    opacity: 0.88;
-  }
-}
-
-@keyframes orb-drift {
-  from {
-    transform: translate(-8%, -4%);
-  }
-  to {
-    transform: translate(8%, 6%);
-  }
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-
-@keyframes spin-ang {
-  to {
-    --ang: 360deg;
-  }
-}
-
-@keyframes led-blink {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-@keyframes flick-out {
-  0% {
-    opacity: 1;
-  }
-  20% {
-    opacity: 0.2;
-  }
-  35% {
-    opacity: 0.9;
-  }
-  50% {
-    opacity: 0.1;
-  }
-  65% {
-    opacity: 0.5;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes digit-pop {
-  0% {
-    transform: translateY(6px);
-    opacity: 0;
-    filter: blur(2px);
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
-@keyframes draw-line {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes lamp-in {
-  from {
-    transform: scaleX(0.25);
-    opacity: 0;
-  }
-  to {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-html,
-body {
+html {
   height: 100%;
+  color-scheme: light;
 }
 
 body {
-  background: var(--color-lab-bg);
-  color: var(--color-lab-fg);
-  font-family: var(--font-lab);
-  overscroll-behavior: none;
-}
-
-* {
+  min-height: 100%;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--body-font);
+  font-size: var(--body-size);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-.game-surface {
-  user-select: none;
-  -webkit-user-select: none;
+a,
+button {
   touch-action: manipulation;
 }
 
-/* The lab apparatus rendered digits in a plain heavy sans — keep that, not the mono HUD face */
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ————— the column —————
+   One width for the title, the screen and the words under it. */
+.col {
+  container-type: inline-size;
+  width: min(
+    100% - 2.75rem,
+    45rem,
+    max(24rem, calc((100dvh - var(--chrome)) * 1.6))
+  );
+  margin-inline: auto;
+  padding-block: var(--top) var(--s4);
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s5);
+}
+
+.name {
+  font-family: var(--title-font);
+  font-weight: 500;
+  font-size: min(var(--title-size), 3.9cqw);
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nav {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1.35rem;
+}
+
+/* quiet link: gray, no underline, black when pointed at */
+.quiet {
+  position: relative;
+  color: var(--muted);
+  transition: color 120ms;
+}
+.quiet:hover {
+  color: var(--ink);
+}
+/* more to tap than what's drawn */
+.quiet::after {
+  content: "";
+  position: absolute;
+  inset: -0.7rem -0.5rem;
+}
+
+/* underlined link: the soft blue fills in when pointed at */
+.link {
+  background: linear-gradient(var(--tint), var(--tint)) 0 100% / 100% 2px no-repeat;
+  transition: background-size 120ms;
+}
+.link:hover {
+  background-size: 100% 100%;
+}
+
+.heading {
+  font-family: var(--title-font);
+  font-weight: 700;
+  font-size: var(--heading-size);
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.prose {
+  display: grid;
+  gap: 0.85em;
+  text-wrap: pretty;
+}
+
+.btn {
+  min-height: 2.5rem;
+  padding: 0 var(--s4);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-mid);
+  font-weight: 600;
+  transition: background-color 120ms;
+}
+.btn:hover {
+  background: #000;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+
+/* ————— the test screen —————
+   Black with white numbers and white squares, like the lab's monitor.
+   Nothing else on the site is black. */
+.screen {
+  margin-top: var(--s5);
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--screen);
+}
+.screen :focus-visible {
+  outline-color: var(--tint);
+}
+
+/* 8 squares by 5, like the lab's screen, until a board says otherwise */
+.grid {
+  --cols: 8;
+  --rows: 5;
+  position: relative;
+  aspect-ratio: var(--cols) / var(--rows);
+  /* a tall phone board still fits if the phone turns sideways mid-board */
+  max-height: max(15rem, calc(100dvh - var(--chrome)));
+  margin-inline: auto;
+}
+
+/* a little air between the squares and the edge of the screen */
+.field {
+  position: absolute;
+  inset: 1.5%;
+}
+
+.cells {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  color: var(--white);
+}
+.cell:disabled {
+  cursor: default;
+}
+
 .digit {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 800;
+  font-size: 60cqmin;
+  font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
 }
-
-/* ---------- ambient backdrop: dot lattice at the margins, silence near the board ---------- */
-
-.bg-dots {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-  background-size: 24px 24px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 62% at 50% 42%, transparent 30%, #000 78%);
-  mask-image: radial-gradient(ellipse 75% 62% at 50% 42%, transparent 30%, #000 78%);
+.digit.dim {
+  opacity: 0.4;
 }
 
-.bg-vignette {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+.mask {
+  width: 78cqmin;
+  height: 78cqmin;
+  border-radius: 3px;
+  background: var(--white);
 }
 
-/* ---------- phase-reactive ambient light: the room reacts, the field stays black ---------- */
-
-[data-phase] {
-  --glow: rgba(255, 255, 255, 0.05);
-  transition: --glow 700ms var(--ease-out);
-}
-
-[data-phase="live"] {
-  --glow: rgba(125, 144, 168, 0.11);
-}
-
-[data-phase="replay"] {
-  --glow: rgba(255, 178, 36, 0.15);
-}
-
-[data-phase="win"] {
-  --glow: rgba(52, 211, 153, 0.14);
-}
-
-[data-phase="fail"] {
-  --glow: rgba(255, 93, 93, 0.14);
-}
-
-.phase-glow {
+/* green: the one you needed. red: the one you tapped. */
+.mark {
   position: absolute;
-  inset: -14%;
-  z-index: 0;
+  width: 92cqmin;
+  height: 92cqmin;
+  border: 3px solid var(--right);
+  border-radius: 4px;
   pointer-events: none;
-  background: radial-gradient(60% 55% at 50% 50%, var(--glow) 0%, transparent 70%);
+}
+.mark.wrong {
+  border-color: var(--wrong);
 }
 
-/* amber arc sweeping the bezel rim while Ayumu plays (carved-rim mask trick) */
-.beam-rim {
+.start {
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--ang),
-    transparent 0deg,
-    rgba(255, 178, 36, 0.9) 18deg,
-    transparent 42deg
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  animation: spin-ang 3.5s linear infinite;
-  opacity: 0;
-  transition: opacity 400ms ease;
-}
-
-[data-phase="replay"] .beam-rim {
-  opacity: 1;
-}
-
-.led {
-  width: 6px;
-  height: 6px;
+  left: 50%;
+  bottom: 9%;
+  width: 3.5rem;
+  height: 3.5rem;
+  translate: -50% 0;
   border-radius: 50%;
-  flex-shrink: 0;
+  background: var(--white);
+}
+.start:active {
+  transform: scale(0.96);
 }
 
-.led-blink {
-  animation: led-blink 1s steps(2, end) infinite;
-}
-
-/* ---------- surfaces: one step up from black, hairline edge, lit top bevel ---------- */
-
-.lab-card {
-  background: var(--color-lab-panel);
-  border: 1px solid var(--color-lab-line);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 16px 40px -16px rgba(0, 0, 0, 0.8);
-}
-
-/* top-lit 1px rim, tinted by state (set --rim inline) */
-.rim-lit {
-  position: relative;
-}
-
-.rim-lit::before {
-  content: "";
+/* Ayumu's outline: the same shape as the red and green marks, in his blue.
+   Its glide from square to square is the one piece of movement on the site. */
+.ghost {
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(
-    240px circle at 50% 0%,
-    var(--rim, rgba(255, 255, 255, 0.28)) 0%,
-    transparent 70%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  height: calc(100% / var(--rows) * 0.92);
+  aspect-ratio: 1;
+  translate: -50% -50%;
   pointer-events: none;
+  transition:
+    left 240ms ease-in-out 90ms,
+    top 240ms ease-in-out 90ms;
 }
-
-/* bento hover: border brightens, faint interior light appears */
-.hover-glow {
-  position: relative;
-  transition: border-color 250ms ease;
+.ghost > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--ayumu);
+  border-radius: 4px;
+  animation: press 160ms ease-out;
 }
-
-.hover-glow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(280px circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 70%);
-  opacity: 0;
-  transition: opacity 250ms ease;
-  pointer-events: none;
-}
-
-@media (hover: hover) {
-  .hover-glow:hover {
-    border-color: var(--color-lab-line-strong);
+@keyframes press {
+  from {
+    transform: scale(0.9);
   }
-  .hover-glow:hover::before {
-    opacity: 1;
+  to {
+    transform: scale(1);
   }
 }
 
-/* ---------- text effects ---------- */
-
-/* light band sweeping through text; needs data-text mirroring the content */
-.shimmer {
-  position: relative;
-  display: inline-block;
+/* says whose turn it is, on the screen itself, so a screenshot still says
+   the chimp is simulated */
+.strip {
+  display: flex;
+  align-items: center;
+  height: 1.75rem;
+  padding-inline: var(--s3);
+  color: var(--ayumu);
+  font-size: var(--text-small);
+  line-height: 1;
 }
 
-.shimmer::before {
-  content: attr(data-text);
-  position: absolute;
+/* ————— under the screen ————— */
+.under {
+  margin-top: var(--s3);
+}
+.say {
+  min-height: 1.65em;
+  text-wrap: pretty;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: 2.5rem;
+  margin-top: var(--s2);
+}
+.score {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-mid);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ————— after the third miss ————— */
+.done {
+  margin-top: var(--s5);
+}
+.done .lead {
+  margin-top: var(--s1);
+  text-wrap: pretty;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+  margin-top: var(--s4);
+}
+.caption {
+  margin-top: var(--s1);
+  color: var(--faint);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.idea {
+  font-size: var(--text-mid);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1.35rem;
+  margin-top: var(--s4);
+}
+
+.chart text {
+  font-family: var(--body-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ————— the pop-up ————— */
+.veil {
+  position: fixed;
   inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(
-    100deg,
-    transparent 40%,
-    var(--shimmer, rgba(255, 255, 255, 0.95)) 50%,
-    transparent 60%
-  );
-  background-size: 250% 100%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  animation: shimmer 2.8s linear infinite;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.375rem;
+  background: rgb(27 29 34 / 0.3);
 }
-
-.grad-text {
-  background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.55));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.pop {
+  position: relative;
+  width: min(100%, 40rem);
+  max-height: calc(100dvh - 2.75rem);
+  overflow-y: auto;
+  padding: var(--s5);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 6px 20px rgb(27 29 34 / 0.08);
+  font-size: var(--text-mid);
 }
-
-.lamp-line {
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.5) 20%,
-    rgba(255, 255, 255, 0.5) 80%,
-    transparent
-  );
-  transform-origin: center;
-  animation: lamp-in 800ms var(--ease-out) 200ms both;
+/* keep the first line clear of the X */
+.pop .heading,
+.pop .x + .prose > p:first-child {
+  padding-right: var(--s5);
 }
-
-.lamp-bloom {
-  height: 90px;
-  margin-top: -1px;
-  background: radial-gradient(ellipse 50% 100% at 50% 0%, rgba(255, 178, 36, 0.1), transparent 70%);
-  pointer-events: none;
+.pop .heading {
+  margin-bottom: var(--s3);
 }
-
-.hairline-fade {
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.14) 30%,
-    rgba(255, 255, 255, 0.14) 70%,
-    transparent
-  );
+.pop .btn {
+  margin-top: var(--s5);
 }
-
-/* ---------- entrance choreography: one verb, staggered via --i ---------- */
-
-.blur-up {
-  animation: blur-up 520ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 80ms);
-}
-
-/* ---------- board feedback ---------- */
-
-.mark-ring {
+.x {
   position: absolute;
-  inset: 4%;
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 2px currentColor,
-    0 0 16px 2px color-mix(in srgb, currentColor 40%, transparent);
-  animation: ring-pop 220ms var(--ease-spring) both;
-  pointer-events: none;
+  top: var(--s2);
+  right: var(--s2);
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  transition: color 120ms;
+}
+.x:hover {
+  color: var(--ink);
 }
 
-.life-lost {
-  animation: flick-out 450ms linear both;
+/* ————— phones —————
+   The title takes two lines, the links sit under it, and the screen fills
+   whatever height is left. */
+@media (max-width: 599px) {
+  :root {
+    --top: 1.5rem;
+    --title-size: 1.6rem;
+    --chrome: 18.5rem;
+  }
+  .col {
+    width: min(100% - 2.75rem, 45rem);
+    padding-bottom: var(--s2);
+  }
+  .done {
+    margin-top: var(--s4);
+  }
+  .top {
+    display: block;
+  }
+  .name {
+    font-size: var(--title-size);
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .nav {
+    margin-top: var(--s2);
+  }
+  .screen {
+    margin-top: var(--s3);
+  }
+  .grid {
+    --cols: 5;
+    --rows: 6;
+    aspect-ratio: auto;
+    height: max(18rem, calc(100dvh - var(--chrome)));
+    max-height: none;
+  }
+  .say {
+    min-height: 3.3em;
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  /* on a phone the result and the chart fill the screen; the explanation is
+     one tap away behind "About the study" */
+  .idea {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .ghost {
+    transition: none;
+  }
+  .ghost > span {
+    animation: none;
+  }
+  .quiet,
+  .link,
+  .btn,
+  .x {
+    transition: none;
   }
 }

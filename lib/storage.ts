@@ -1,25 +1,13 @@
-export interface RunSummary {
-  at: number;
-  rungIndex: number;
-  rungLabel: string;
-  you: number;
-  ayumu: number;
-  trials: number;
-}
-
 export interface Persisted {
-  bestRungIndex: number; // -1 = no completed run yet
-  bestRungLabel: string;
-  runs: RunSummary[];
+  bestRungIndex: number; // -1 until a run has finished
   muted: boolean;
 }
 
-const KEY = "ayumu-test-v1";
+// v2: the levels changed, so a best saved against the old ones would be mislabelled
+const KEY = "chimp-memory-v2";
 
 const DEFAULTS: Persisted = {
   bestRungIndex: -1,
-  bestRungLabel: "",
-  runs: [],
   muted: false,
 };
 
@@ -38,7 +26,7 @@ export function savePersisted(patch: Partial<Persisted>): Persisted {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    // storage unavailable (private mode etc.) — play on without persistence
+    // storage is unavailable (private mode and so on), so play on without it
   }
   return next;
 }

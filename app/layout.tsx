@@ -1,35 +1,33 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { description, title } from "@/content/words";
 import "./globals.css";
 
-const plex = IBM_Plex_Mono({
+// The same pair as amulya's own site: Bricolage for the title and headings,
+// Figtree for everything else, the numbers on the screen included.
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-plex",
+  variable: "--f-bricolage",
+});
+const figtree = Figtree({
+  subsets: ["latin"],
+  variable: "--f-figtree",
 });
 
-export const metadata: Metadata = {
-  title: "Ayumu Test",
-  description:
-    "The chimpanzee working-memory test from the Cognitive Tradeoff Hypothesis. Numbers flash, then hide — tap them in order before your brain lets go. After every board, a simulated Ayumu runs the same one.",
-};
+export const metadata: Metadata = { title, description };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: "#fdfcf9",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={plex.variable}>
-      <body className="bg-lab-bg text-lab-fg font-lab antialiased">
-        {children}
-      </body>
+    <html lang="en" className={`${bricolage.variable} ${figtree.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

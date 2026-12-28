@@ -1,4 +1,4 @@
-/** Synthesized lab-apparatus sounds — no audio assets. */
+/** The sounds are made in code. There are no audio files. */
 
 let ctx: AudioContext | null = null;
 let muted = false;

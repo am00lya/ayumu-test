@@ -3,46 +3,73 @@ import { between, mulberry32, weightedIndex } from "./rng";
 
 export interface AyumuTap {
   value: number;
-  delayMs: number; // delay before this tap (first is measured from mask onset)
+  delayMs: number; // wait before this tap
   correct: boolean;
 }
 
 export interface AyumuSim {
   correct: boolean;
   taps: AyumuTap[];
-  totalMs: number; // mask onset -> final tap
-  failedNeed?: number; // the value he should have tapped
-  wrongValue?: number; // the value he tapped instead
+  failedNeed?: number; // the number he should have tapped
+  wrongValue?: number; // the number he tapped instead
 }
 
-/**
- * Accuracy calibrated to Inoue & Matsuzawa (2007): Ayumu held ~80% on 5 numerals
- * across all exposures (~79% even at 210 ms) and did slightly better in the
- * masking ("hide on tap") task. Counts other than 5 are our extrapolation —
- * the About screen says so.
+/*
+ * What is measured and what is not.
+ *
+ * Measured, from Inoue & Matsuzawa (2007):
+ *   - how often Ayumu got a board right (the two tables below)
+ *   - how long he waited before his first touch in the masking task
+ * Not in the paper, so invented here and never shown as a number on the site:
+ *   - the gaps between his later touches
+ *   - which square he gets wrong when he misses
  */
-const BASE_ACCURACY: Record<number, number> = {
-  3: 0.93,
-  4: 0.88,
-  5: 0.8,
-  6: 0.75,
-  7: 0.7,
-  8: 0.63,
-  9: 0.56,
+
+/** Masking task, share of boards correct. Supplement, Table S1. */
+const MASKING: Record<number, number> = {
+  4: 0.81,
+  5: 0.81,
+  6: 0.8,
+  7: 0.8,
+  8: 0.81,
+  9: 0.81,
+};
+
+/** Limited-hold task, five numerals. Read off Figure 2, good to about 2 points. */
+const LIMITED_HOLD: Record<number, number> = {
+  650: 0.82,
+  430: 0.81,
+  210: 0.76,
+};
+
+/** Masking task, ms from the numbers appearing to his first touch. Table S1. */
+const FIRST_TOUCH_MS: Record<number, number> = {
+  4: 885,
+  5: 778,
+  6: 710,
+  7: 669,
+  8: 668,
+  9: 672,
 };
 
 export function ayumuAccuracy(digits: number, mode: MaskMode): number {
-  const clamped = Math.min(Math.max(digits, 3), 9);
-  let acc = BASE_ACCURACY[clamped];
-  if (mode.kind === "onFirstTap") acc += 0.05;
-  else if (mode.exposureMs < 210) acc -= 0.04; // past the studied range
-  return Math.min(acc, 0.97);
+  const measured =
+    mode.kind === "onFirstTap"
+      ? MASKING[digits]
+      : digits === 5
+        ? LIMITED_HOLD[mode.exposureMs]
+        : undefined;
+  if (measured === undefined) {
+    // The levels only use measured conditions. Guessing here would put a
+    // made-up number on the site, so fail loudly instead.
+    throw new Error("No measured accuracy for this board in the paper");
+  }
+  return measured;
 }
 
 /**
- * Deterministic per seed: the same board always produces the same Ayumu run,
- * so the head-to-head on the replay screen is honest. The seed is xor-folded so
- * his outcome doesn't correlate with the board layout stream.
+ * Decided from the board's seed, so the same board always gives the same
+ * Ayumu and his result is fixed before the player has tapped anything.
  */
 export function simulateAyumu(
   seed: number,
@@ -50,9 +77,13 @@ export function simulateAyumu(
   mode: MaskMode
 ): AyumuSim {
   const rng = mulberry32((seed ^ 0x9e3779b9) >>> 0);
-  const succeeds = digits < 3 || rng() < ayumuAccuracy(digits, mode);
-  const delay = (i: number) =>
-    i === 0 ? between(rng, 420, 700) : between(rng, 170, 330);
+  const succeeds = rng() < ayumuAccuracy(digits, mode);
+
+  const firstDelay =
+    mode.kind === "onFirstTap"
+      ? FIRST_TOUCH_MS[digits] * between(rng, 0.92, 1.08)
+      : between(rng, 480, 640);
+  const delay = (i: number) => (i === 0 ? firstDelay : between(rng, 300, 430));
 
   const taps: AyumuTap[] = [];
   let failedNeed: number | undefined;
@@ -63,8 +94,7 @@ export function simulateAyumu(
       taps.push({ value: i + 1, delayMs: delay(i), correct: true });
     }
   } else {
-    // Errors cluster mid-sequence and are adjacent-value transpositions; he
-    // essentially never misses the opening "1", and the final square can't be wrong.
+    // He swaps two neighbouring numbers somewhere after the first.
     const options: number[] = [];
     for (let f = 1; f <= digits - 2; f++) options.push(f);
     const weights = options.map((f) => Math.min(f, digits - 1 - f));
@@ -77,6 +107,5 @@ export function simulateAyumu(
     taps.push({ value: wrongValue, delayMs: delay(f), correct: false });
   }
 
-  const totalMs = Math.round(taps.reduce((s, t) => s + t.delayMs, 0));
-  return { correct: succeeds, taps, totalMs, failedNeed, wrongValue };
+  return { correct: succeeds, taps, failedNeed, wrongValue };
 }
