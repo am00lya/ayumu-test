@@ -8,7 +8,8 @@ export interface Rung {
   mode: MaskMode;
 }
 
-export const STARTING_LIVES = 3;
+/** You and Ayumu each get this many. The game ends when either runs out. */
+export const STRIKES = 3;
 
 const tap: MaskMode = { kind: "onFirstTap" };
 const timed = (exposureMs: number): MaskMode => ({ kind: "timed", exposureMs });

@@ -1,3 +1,5 @@
+import { STRIKES } from "./engine";
+
 export interface TrialRecord {
   rungIndex: number;
   digits: number;
@@ -50,5 +52,17 @@ export function tally(history: TrialRecord[]) {
     you: history.filter((t) => t.youCorrect).length,
     ayumu: history.filter((t) => t.ayumuCorrect).length,
     total: history.length,
+  };
+}
+
+/**
+ * Strikes each player has left. Ayumu plays a board after you do, so until he
+ * has finished it his result stays out of the count.
+ */
+export function strikesLeft(history: TrialRecord[], ayumuPlayed: boolean) {
+  const his = ayumuPlayed ? history : history.slice(0, -1);
+  return {
+    you: STRIKES - history.filter((t) => !t.youCorrect).length,
+    ayumu: STRIKES - his.filter((t) => !t.ayumuCorrect).length,
   };
 }

@@ -4,7 +4,8 @@
 
 The memory test a chimpanzee named Ayumu took in a 2007 study. Numbers flash
 on a black screen, then hide behind white squares. Tap the squares in order,
-smallest first. Three misses end the run.
+smallest first. You and Ayumu each get three strikes, and the game ends when
+either of you runs out.
 
 After each board, a simulated Ayumu plays the same one. When the run ends, a
 chart puts your boards next to the study's results for Ayumu and for nine

@@ -57,14 +57,16 @@ export function level(rung: Rung): string {
 
 /** The line under the screen. */
 export const say = {
+  // the timed boards say so up front, since the numbers are gone before anyone
+  // could read it
   ready(rung: Rung): string {
     return rung.mode.kind === "timed"
-      ? `${rung.digits} numbers, shown for ${seconds(rung.mode.exposureMs)} seconds. Tap the circle to start.`
-      : `${rung.digits} numbers. They hide when you tap 1. Tap the circle to start.`;
+      ? `Tap the circle to start. The numbers will be hidden after ${seconds(rung.mode.exposureMs)} seconds.`
+      : "Tap the circle to start.";
   },
   voided: "That board didn\u2019t count. The tab was hidden.",
-  look: "Look as long as you like, then tap 1.",
-  recall: "Tap them in order, smallest first.",
+  look: "Memorize the board. Then tap the numbers in order. They will be hidden once you click the first one.",
+  recall: "Tap the numbers in order, smallest first.",
   right: "You got it.",
   wrong(tapped: number, needed: number): string {
     return `That was ${tapped}. You needed ${needed}.`;
@@ -78,18 +80,24 @@ export const say = {
   },
   next: "Next board",
   finish: "See how you did",
-  score(you: number, ayumu: number, lives: number): string {
-    // \u00a0 is a space that can't break, so on a phone the line can only split
-    // between the two sentences
-    return `You\u00a0${you},\u00a0Ayumu\u00a0${ayumu}. ${lives}\u00a0${lives === 1 ? "miss" : "misses"}\u00a0left.`;
+  you: "You",
+  ayumu: "Ayumu",
+  strikes(left: number): string {
+    return `${left} ${left === 1 ? "strike" : "strikes"} left`;
   },
+  ends: "First to 0 loses.",
   screenLabel: "simulated Ayumu",
   start: "Start",
 };
 
-/** After the third miss. */
+/** Once you or Ayumu is out of strikes. */
 export const results = {
-  heading(rung: Rung): string {
+  heading(you: number, ayumu: number): string {
+    if (you > ayumu) return "You\u2019re smarter than a chimpanzee!";
+    if (you < ayumu) return "The chimpanzee won this time.";
+    return "You tied with a chimpanzee.";
+  },
+  reached(rung: Rung): string {
     return `You got to ${level(rung)}.`;
   },
   boards(you: number, ayumu: number, total: number): string {

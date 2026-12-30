@@ -16,7 +16,7 @@ interface ResultsProps {
   onAbout: () => void;
 }
 
-/** What the page shows after the third miss, in place of the screen. */
+/** What the page shows once someone is out of strikes, in place of the screen. */
 export function Results({
   history,
   reached,
@@ -29,9 +29,9 @@ export function Results({
   const t = useMemo(() => tally(history), [history]);
   return (
     <section className="done">
-      <h2 className="heading">{words.heading(reached)}</h2>
+      <h2 className="heading">{words.heading(t.you, t.ayumu)}</h2>
       <p className="lead">
-        {words.boards(t.you, t.ayumu, t.total)} {newBest ? words.newBest : ""}
+        {words.reached(reached)} {words.boards(t.you, t.ayumu, t.total)} {newBest ? words.newBest : ""}
       </p>
 
       <div className="split">

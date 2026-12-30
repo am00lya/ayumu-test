@@ -211,13 +211,19 @@ export default function GameClient() {
                 {sentence(state)}
               </p>
               {trial && (
-                <p className="score">
-                  {say.score(g.scores.you, g.scores.ayumu, state.lives)}
-                </p>
+                <div className="score">
+                  <p>
+                    <span>{say.you}</span> <span>{say.strikes(g.strikes.you)}</span>
+                  </p>
+                  <p>
+                    <span>{say.ayumu}</span> <span>{say.strikes(g.strikes.ayumu)}</span>
+                  </p>
+                  <p className="rule">{say.ends}</p>
+                </div>
               )}
               {state.phase === "verdict" && (
                 <button type="button" className="btn" onClick={g.next} autoFocus={keyboard}>
-                  {state.lives > 0 ? say.next : say.finish}
+                  {g.gameOver ? say.finish : say.next}
                 </button>
               )}
             </div>

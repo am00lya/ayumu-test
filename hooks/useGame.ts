@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { generateBoard, type Board } from "@/lib/board";
-import { rungAt, STARTING_LIVES, type Rung } from "@/lib/engine";
+import { rungAt, type Rung } from "@/lib/engine";
 import { simulateAyumu, type AyumuSim } from "@/lib/ayumu";
-import { tally, type TrialRecord } from "@/lib/stats";
+import { strikesLeft, type TrialRecord } from "@/lib/stats";
 import { loadPersisted, savePersisted } from "@/lib/storage";
 import { sfx } from "@/lib/sfx";
 
@@ -39,7 +39,6 @@ export const REPLAY_MASKED = 0;
 export interface GameState {
   phase: Phase;
   trial: Trial | null;
-  lives: number;
   cleared: number[];
   outcome: Outcome | null;
   replayStep: number;
@@ -63,7 +62,6 @@ type Action =
 const initialState: GameState = {
   phase: "boot",
   trial: null,
-  lives: STARTING_LIVES,
   cleared: [],
   outcome: null,
   replayStep: REPLAY_BLANK,
@@ -120,7 +118,6 @@ function reducer(state: GameState, action: Action): GameState {
           ...state,
           phase: "reveal",
           outcome,
-          lives: state.lives - 1,
           history: [...state.history, recordOf(trial, outcome)],
         };
       }
@@ -335,16 +332,22 @@ export function useGame() {
     else if (state.phase === "replay") dispatch({ type: "REPLAY_DONE" });
   }, [state.phase]);
 
+  const strikes = useMemo(
+    () => strikesLeft(state.history, state.phase !== "reveal" && state.phase !== "replay"),
+    [state.history, state.phase]
+  );
+  const gameOver = strikes.you <= 0 || strikes.ayumu <= 0;
+
   const next = useCallback(() => {
     if (state.phase !== "verdict" || !state.trial) return;
     dispatch({
       type: "NEXT",
       nextTrial:
-        state.lives <= 0
+        gameOver
           ? null
           : makeTrial(state.trial.rung.index + (state.outcome?.correct ? 1 : 0)),
     });
-  }, [state.phase, state.trial, state.lives, state.outcome, makeTrial]);
+  }, [state.phase, state.trial, gameOver, state.outcome, makeTrial]);
 
   const retry = useCallback(() => {
     setNewBest(false);
@@ -367,11 +370,10 @@ export function useGame() {
 
   const openAbout = useCallback(() => setOverlay("about"), []);
 
-  const scores = useMemo(() => tally(state.history), [state.history]);
-
   return {
     state,
-    scores,
+    strikes,
+    gameOver,
     newBest,
     muted,
     overlay,
